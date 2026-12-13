@@ -416,7 +416,7 @@ impl<'a> HttpRequest<'a> {
 impl HttpClient {
     fn build_client(options: &ClientOptions, network_settings: Option<&NetworkSettings>) -> Result<Client, Error> {
         let mut client_builder = reqwest::Client::builder()
-            .use_rustls_tls()
+            .use_native_tls()
 
             // Connection pooling settings
             .pool_max_idle_per_host(options.network_concurrency)

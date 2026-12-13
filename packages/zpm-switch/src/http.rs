@@ -7,7 +7,7 @@ use crate::errors::Error;
 
 static HTTP_CLIENT: LazyLock<Result<Client, Error>> = LazyLock::new(|| {
     let client = reqwest::Client::builder()
-        .use_rustls_tls()
+        .use_native_tls()
         .build()?;
 
     Ok(client)
