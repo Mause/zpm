@@ -485,10 +485,11 @@ impl HttpClient {
                 identity_content.push(b'\n');
                 identity_content.extend_from_slice(&key_content);
 
-                let identity
-                    = Identity::from_pem(&identity_content)?;
-
-                client_builder = client_builder.identity(identity);
+                // let identity
+                //     = Identity::from_pkcs8_pem(&identity_content)?;
+                //
+                // client_builder = client_builder.identity(identity);
+                unreachable!();
             },
 
             (Some(_), None) | (None, Some(_)) => {
