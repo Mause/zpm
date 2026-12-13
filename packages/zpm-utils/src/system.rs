@@ -18,6 +18,9 @@ const LDD_PATH: &str = "/usr/bin/ldd";
 #[cfg(target_arch = "x86_64")]
 const ARCH: Cpu = Cpu::X86_64;
 
+#[cfg(target_arch = "arm")]
+const ARCH: Cpu = Cpu::Arm;
+
 #[cfg(target_arch = "aarch64")]
 const ARCH: Cpu = Cpu::Aarch64;
 
@@ -233,6 +236,9 @@ pub enum Cpu {
 
     #[literal("arm64")]
     Aarch64,
+
+    #[literal("arm")]
+    Arm,
 
     #[literal("wasm64")]
     Wasm64,
