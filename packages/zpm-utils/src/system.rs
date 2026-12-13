@@ -36,13 +36,19 @@ const OS: Os = Os::MacOS;
 #[cfg(target_os = "windows")]
 const OS: Os = Os::Windows;
 
+#[cfg(target_os = "android")]
+const OS: Os = Os::Android;
+
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 const LIBC: Option<Libc> = Some(Libc::Glibc);
 
 #[cfg(target_env = "musl")]
 const LIBC: Option<Libc> = Some(Libc::Musl);
 
-#[cfg(not(any(all(target_os = "linux", target_env = "gnu"), target_env = "musl")))]
+#[cfg(target_os = "android")]
+const LIBC: Option<Libc> = Some(Libc::Bionic);
+
+#[cfg(not(any(all(target_os = "linux", target_env = "gnu"), target_env = "musl", target_os = "android")))]
 const LIBC: Option<Libc> = None;
 
 fn detect_libc() -> Option<Libc> {
@@ -247,6 +253,9 @@ pub enum Libc {
     #[literal("musl")]
     Musl,
 
+    #[literal("bionic")]
+    Bionic,
+
     #[fallback]
     Other(String),
 }
@@ -265,6 +274,9 @@ pub enum Os {
 
     #[literal("win32")]
     Windows,
+
+    #[literal("android")]
+    Android,
 
     #[fallback]
     Other(String),
