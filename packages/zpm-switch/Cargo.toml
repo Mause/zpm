@@ -11,7 +11,7 @@ path = "src/main.rs"
 base64 = { workspace = true }
 clipanion = { workspace = true, features = ["serde"] }
 regex = { workspace = true }
-reqwest = { workspace = true, default-features = false, features = ["hickory-dns", "rustls"] }
+reqwest = { workspace = true, default-features = false, features = ["native-tls"] }
 rkyv = { workspace = true, features = ["bytecheck"] }
 serde_json = { workspace = true }
 serde_plain = { workspace = true }

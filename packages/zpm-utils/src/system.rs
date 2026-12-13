@@ -18,6 +18,9 @@ const LDD_PATH: &str = "/usr/bin/ldd";
 #[cfg(target_arch = "x86_64")]
 const ARCH: Cpu = Cpu::X86_64;
 
+#[cfg(target_arch = "arm")]
+const ARCH: Cpu = Cpu::Arm;
+
 #[cfg(target_arch = "aarch64")]
 const ARCH: Cpu = Cpu::Aarch64;
 
@@ -36,13 +39,19 @@ const OS: Os = Os::MacOS;
 #[cfg(target_os = "windows")]
 const OS: Os = Os::Windows;
 
+#[cfg(target_os = "android")]
+const OS: Os = Os::Android;
+
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 const LIBC: Option<Libc> = Some(Libc::Glibc);
 
 #[cfg(target_env = "musl")]
 const LIBC: Option<Libc> = Some(Libc::Musl);
 
-#[cfg(not(any(all(target_os = "linux", target_env = "gnu"), target_env = "musl")))]
+#[cfg(target_os = "android")]
+const LIBC: Option<Libc> = Some(Libc::Bionic);
+
+#[cfg(not(any(all(target_os = "linux", target_env = "gnu"), target_env = "musl", target_os = "android")))]
 const LIBC: Option<Libc> = None;
 
 fn detect_libc() -> Option<Libc> {
@@ -228,6 +237,9 @@ pub enum Cpu {
     #[literal("arm64")]
     Aarch64,
 
+    #[literal("arm")]
+    Arm,
+
     #[literal("wasm64")]
     Wasm64,
 
@@ -247,6 +259,9 @@ pub enum Libc {
     #[literal("musl")]
     Musl,
 
+    #[literal("bionic")]
+    Bionic,
+
     #[fallback]
     Other(String),
 }
@@ -265,6 +280,9 @@ pub enum Os {
 
     #[literal("win32")]
     Windows,
+
+    #[literal("android")]
+    Android,
 
     #[fallback]
     Other(String),

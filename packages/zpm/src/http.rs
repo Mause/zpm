@@ -2,7 +2,6 @@ use std::{collections::HashSet, future::Future, net::SocketAddr, ops::{Deref, De
 
 use bytes::{Bytes, BytesMut};
 use dashmap::DashMap;
-use hickory_resolver::{config::LookupIpStrategy, TokioResolver};
 use http::HeaderMap;
 use itertools::Itertools;
 use reqwest::{dns::{self, Addrs}, header::{HeaderName, HeaderValue}, Body, Certificate, Client, ClientBuilder, Identity, Method, Proxy, RequestBuilder, Response, Url};
@@ -65,72 +64,6 @@ impl HttpConfig {
 
         self.enable_network
     }
-}
-
-#[derive(Clone)]
-struct HickoryDnsResolver {
-    state: Arc<OnceLock<TokioResolver>>,
-    cache: DashMap<String, Arc<OnceCell<Vec<SocketAddr>>>>,
-}
-
-impl Default for HickoryDnsResolver {
-    fn default() -> Self {
-        Self {
-            state: Arc::new(OnceLock::new()),
-            cache: DashMap::new(),
-        }
-    }
-}
-
-impl dns::Resolve for HickoryDnsResolver {
-    fn resolve(&self, name: dns::Name) -> dns::Resolving {
-        let resolver
-            = self.clone();
-
-        Box::pin(async move {
-            let name_str
-                = name.as_str().to_string();
-
-            let cell
-                = resolver.cache
-                    .entry(name_str)
-                    .or_insert_with(|| Arc::new(OnceCell::new()))
-                    .clone();
-
-            let result = cell.get_or_try_init(|| async {
-                let resolver_instance
-                    = resolver.state.get_or_init(new_resolver);
-
-                let lookup
-                    = resolver_instance
-                        .lookup_ip(name.as_str())
-                        .await
-                        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
-
-                let addrs
-                    = lookup.into_iter()
-                        .map(|ip_addr| SocketAddr::new(ip_addr, 0))
-                        .collect::<Vec<_>>();
-
-                Ok::<_, std::io::Error>(addrs)
-            }).await?;
-
-            let addrs: Addrs
-                = Box::new(result.clone().into_iter());
-
-            Ok(addrs)
-        })
-    }
-}
-
-fn new_resolver() -> TokioResolver {
-    let mut builder
-        = TokioResolver::builder_tokio()
-            .expect("Failed to create a DNS resolver");
-
-    builder.options_mut().ip_strategy = LookupIpStrategy::Ipv4AndIpv6;
-    builder.build()
-        .expect("Failed to build a DNS resolver")
 }
 
 /// The settings `HttpClient::build_client` reads, captured upfront so the
@@ -483,7 +416,7 @@ impl<'a> HttpRequest<'a> {
 impl HttpClient {
     fn build_client(options: &ClientOptions, network_settings: Option<&NetworkSettings>) -> Result<Client, Error> {
         let mut client_builder = reqwest::Client::builder()
-            .use_rustls_tls()
+            .use_native_tls()
 
             // Connection pooling settings
             .pool_max_idle_per_host(options.network_concurrency)
@@ -500,9 +433,7 @@ impl HttpClient {
             .http2_keep_alive_while_idle(true)
 
             // Enable connection keep-alive
-            .tcp_keepalive(Duration::from_secs(60))
-
-            .dns_resolver(Arc::new(HickoryDnsResolver::default()));
+            .tcp_keepalive(Duration::from_secs(60));
 
         if !options.enable_strict_ssl {
             client_builder = client_builder
@@ -554,10 +485,11 @@ impl HttpClient {
                 identity_content.push(b'\n');
                 identity_content.extend_from_slice(&key_content);
 
-                let identity
-                    = Identity::from_pem(&identity_content)?;
-
-                client_builder = client_builder.identity(identity);
+                // let identity
+                //     = Identity::from_pkcs8_pem(&identity_content)?;
+                //
+                // client_builder = client_builder.identity(identity);
+                unreachable!();
             },
 
             (Some(_), None) | (None, Some(_)) => {
